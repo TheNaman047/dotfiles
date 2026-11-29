@@ -1,5 +1,5 @@
 {
-  "cleanupPeriodDays": 30,
+  "cleanupPeriodDays": 365,
   "env": {
     "DISABLE_AUTOUPDATER": "1"
   },
@@ -19,7 +19,7 @@
       "$HOME"
     ]
   },
-  "model": "sonnet",
+  "model": "opus",
   "disableBundledSkills": false,
   "hooks": {
     "SessionStart": [
@@ -28,6 +28,15 @@
           {
             "type": "command",
             "command": "$HOME/.config/tmux/scripts/claude-status.sh clear",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude 2>/dev/null || true'",
             "timeout": 5
           }
         ]
@@ -125,7 +134,9 @@
     "last30days@last30days-skill": true,
     "typesafe@typesafe-ai": true,
     "vidopix-mcp@vidopix-marketplace": true,
-    "tokeneconomizer@tokeneconomizer": true
+    "tokeneconomizer@tokeneconomizer": true,
+    "backend@coverstar-agents": true,
+    "core@coverstar-agents": true
   },
   "extraKnownMarketplaces": {
     "coverstar-agents": {
@@ -176,6 +187,9 @@
       "effortLevel": "high"
     },
     "claude-sonnet-5-5": {
+      "effortLevel": "high"
+    },
+    "claude-fable-5-2": {
       "effortLevel": "high"
     }
   },
