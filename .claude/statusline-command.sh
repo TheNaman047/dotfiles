@@ -26,6 +26,7 @@ ctx_size=$(echo "$input"   | jq -r '.context_window.context_window_size // empty
 vim_mode=$(echo "$input"   | jq -r '.vim.mode // empty')
 pr_num=$(echo "$input"     | jq -r '.pr.number // empty')
 pr_state=$(echo "$input"   | jq -r '.pr.review_state // empty')
+transcript=$(echo "$input" | jq -r '.transcript_path // empty')
 
 # ── Color helpers (foreground only — no background blocks) ────────────────────
 reset="\033[0m"
@@ -107,6 +108,40 @@ if [ -n "$effort" ]; then
     *)      eff_color=245 ;;
   esac
   parts+=("$(fg "$eff_color")${I_EFFORT} ${effort}${reset}")
+fi
+
+# 7b. Running subagents with their own models. Claude Code always sends the
+#     parent's model (even while viewing a subagent) and doesn't say which agent
+#     is in view, so read the subagent transcripts next to the session's.
+#     An agent counts as running until its last turn ends with end_turn; the
+#     10-minute mtime cap drops agents that were killed mid-turn.
+model_label() {
+  echo "$1" | sed -E 's/^claude-([a-z]+)-([0-9]+)-([0-9]+).*/\1 \2.\3/' \
+    | awk '{ print toupper(substr($0,1,1)) substr($0,2) }'
+}
+if [ -n "$transcript" ] && [ -d "${transcript%.jsonl}/subagents" ]; then
+  now=$(date +%s)
+  running=""
+  for f in "${transcript%.jsonl}"/subagents/agent-*.jsonl; do
+    [ -f "$f" ] || continue
+    mtime=$(stat -f %m "$f" 2>/dev/null || stat -c %Y "$f" 2>/dev/null)
+    [ -n "$mtime" ] && [ $(( now - mtime )) -le 600 ] || continue
+    last=$(tail -n 50 "$f" | jq -rR 'fromjson? | select(.type == "assistant")
+      | "\(.message.stop_reason // "")\t\(.message.model // "")"' 2>/dev/null | tail -n 1)
+    [ "${last%%	*}" = "end_turn" ] && continue
+    meta="${f%.jsonl}.meta.json"
+    a_type=$(jq -r '.agentType // empty' "$meta" 2>/dev/null)
+    a_model=$(jq -r '.model // empty' "$meta" 2>/dev/null)
+    [ -n "$a_model" ] || a_model="${last#*	}"
+    running="${running}${a_type:-agent} $(model_label "$a_model")"$'\n'
+  done
+  if [ -n "$running" ]; then
+    sub_seg=$(printf "%s" "$running" | sort | uniq -c | sort -rn | awk '
+      NR <= 3 { s = s (NR > 1 ? ", " : "") $2 " " $3 " " $4 ($1 > 1 ? " ×" $1 : "") }
+      NR > 3  { extra += $1 }
+      END     { if (extra) s = s " +" extra; print s }')
+    parts+=("$(fg 183)⤷ ${sub_seg}${reset}")
+  fi
 fi
 
 # 8. Quota usage — 5h / 7d rate limit, when available.
