@@ -1,37 +1,24 @@
 # zmodload zsh/zprof  ## Uncomment this & the last line to enable zsh-profiling
 typeset -U path fpath
 
-# Set the directory we want to store zinit and plugins
-ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
+# macOS: ~/.zshenv sets no_global_rcs to skip /etc/zprofile and /etc/zshrc (they
+# fork path_helper and locale). This is what /etc/zshrc would have done.
+if [[ $OSTYPE == darwin* && ! -o global_rcs ]]; then
+  [[ ${LC_ALL:-${LC_CTYPE:-$LANG}} == *UTF-8* ]] && setopt combining_chars
+  disable log
+  typeset -gA key=(
+    Delete "$terminfo[kdch1]" Home "$terminfo[khome]" End "$terminfo[kend]"
+    Up "$terminfo[kcuu1]" Down "$terminfo[kcud1]"
+  )
+  [[ -n $key[Delete] ]] && bindkey "$key[Delete]" delete-char
+  [[ -n $key[Home] ]] && bindkey "$key[Home]" beginning-of-line
+  [[ -n $key[End] ]] && bindkey "$key[End]" end-of-line
+  [[ -n $key[Up] ]] && bindkey "$key[Up]" up-line-or-search
+  [[ -n $key[Down] ]] && bindkey "$key[Down]" down-line-or-search
+  [[ $TERM_PROGRAM == Apple_Terminal ]] && source /etc/zshrc_Apple_Terminal
+fi
 
-# Download Zinit, if it's not there yet
-[ ! -d $ZINIT_HOME ] && mkdir -p "$(dirname $ZINIT_HOME)"
-[ ! -d $ZINIT_HOME/.git ] && git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
-
-# Source/Load Zinit
-source "${ZINIT_HOME}/zinit.zsh"
-
-# Load starship theme
-# line 1: `starship` binary as command, from github release
-# line 2: starship setup at clone(create init.zsh, completion)
-# line 3: pull behavior same as clone, source init.zsh
-zinit ice as"command" from"gh-r" \
-          atclone"./starship init zsh > init.zsh; ./starship completions zsh > _starship" \
-          atpull"%atclone" src"init.zsh"
-zinit light starship/starship
-
-# Add in zsh plugins
-zinit wait lucid for \
-  zsh-users/zsh-syntax-highlighting \
-  zsh-users/zsh-autosuggestions \
-  Aloxaf/fzf-tab
-
-# zsh-completions needs special handling to update FPATH
-zinit wait lucid atpull'zinit creinstall -q .' for \
-  zsh-users/zsh-completions
-
-# Homebrew (macOS): .zprofile already ran `brew shellenv`; reuse it instead of
-# forking brew again, which cost ~20ms per shell.
+# Homebrew (macOS): .zprofile already set HOMEBREW_PREFIX; never fork brew here.
 if [[ -z $HOMEBREW_PREFIX && -x /opt/homebrew/bin/brew ]]; then
   eval "$(/opt/homebrew/bin/brew shellenv zsh)"
 fi
@@ -41,22 +28,87 @@ if [[ -n $HOMEBREW_PREFIX ]]; then
 fi
 [[ -d ~/.bun ]] && fpath+=(~/.bun)
 
-# Load completions: full rebuild at most once a day, otherwise trust the dump.
-autoload -Uz compinit
-_zcd=${ZDOTDIR:-$HOME}/.zcompdump
-_zcd_stale=($_zcd(N.mh+24))
-if (( $#_zcd_stale )) || [[ ! -s $_zcd ]]; then
-  compinit -d $_zcd && touch $_zcd
-else
-  compinit -C -d $_zcd
-fi
-{ [[ $_zcd.zwc -nt $_zcd ]] || zcompile $_zcd } &!
-unset _zcd _zcd_stale
-zinit cdreplay -q
+# Plugins: plain git clones, loaded after the first prompt by zsh-defer.
+# `zplug-update` pulls them all.
+ZPLUGDIR=${XDG_DATA_HOME:-$HOME/.local/share}/zsh-plugins
+_zplug_compile() { local f; for f in $ZPLUGDIR/**/*.zsh(.N); zcompile -R -- $f 2>/dev/null }
+for _p in romkatv/zsh-defer Aloxaf/fzf-tab zsh-users/zsh-autosuggestions \
+          zsh-users/zsh-syntax-highlighting zsh-users/zsh-completions; do
+  [[ -d $ZPLUGDIR/${_p:t} ]] && continue
+  git clone -q --depth 1 https://github.com/$_p $ZPLUGDIR/${_p:t} && _zplug_new=1
+done
+(( _zplug_new )) && _zplug_compile
+unset _p _zplug_new
+fpath+=($ZPLUGDIR/zsh-completions/src ${XDG_CACHE_HOME:-$HOME/.cache}/zsh-init/completions)
+zplug-update() {
+  local d
+  for d in $ZPLUGDIR/*(/); do print -P "%B${d:t}%b"; git -C $d pull -q --ff-only; done
+  _zplug_compile
+  rm -f ${ZDOTDIR:-$HOME}/.zcompdump*
+}
 
-# Load bash completions for tools like terraform
-autoload -U +X bashcompinit && bashcompinit
-complete -o nospace -C /usr/bin/terraform terraform
+# Sources `<bin>`'s generated init script from a cache, regenerated when the
+# binary's resolved path changes (brew upgrade moves the Cellar path; bottle
+# mtimes can't be trusted) or .zshrc changes.
+# usage: _cached_init <cache-name> <bin> <command...>
+_cached_init() {
+  local name=$1 bin=${commands[$2]:A}
+  [[ -n $bin ]] || return 0
+  local cache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh-init/$name
+  local stamp="$bin ${(j: :)@[3,-1]}" old
+  [[ -s $cache && -r $cache.stamp ]] && read -r old < $cache.stamp
+  if [[ $old != "$stamp" || ${ZDOTDIR:-$HOME}/.zshrc -nt $cache ]]; then
+    mkdir -p ${cache:h}
+    ${@[3,-1]} >| $cache && print -r -- $stamp >| $cache.stamp
+  fi
+  [[ $name == *.zsh ]] && source $cache
+}
+
+# Starship's stock init forks `starship prompt --continuation` for PROMPT2 on
+# every shell, and forks a second starship per prompt for RPROMPT even when the
+# config has no right_format. Bake PROMPT2 in and drop the empty RPROMPT.
+_starship_conf=${STARSHIP_CONFIG:-$HOME/.config/starship.toml}
+_starship_init() {
+  local p2=$(starship prompt --continuation) skip='^PROMPT2='
+  grep -q '^right_format' $_starship_conf 2>/dev/null || skip+='|^RPROMPT='
+  starship init zsh --print-full-init | grep -Ev $skip
+  print -r -- "PROMPT2=${(q+)p2}"
+}
+[[ $_starship_conf -nt ${XDG_CACHE_HOME:-$HOME/.cache}/zsh-init/starship.zsh ]] &&
+  rm -f ${XDG_CACHE_HOME:-$HOME/.cache}/zsh-init/starship.zsh.stamp
+_cached_init starship.zsh starship _starship_init
+unset _starship_conf
+_cached_init completions/_starship starship starship completions zsh
+
+# Everything below is only needed once you start typing, so it runs right after
+# the first prompt is drawn. Without zle (Claude's shell snapshot, `zsh -i -c`
+# without a tty) or with ZSH_NO_DEFER=1 it runs inline.
+_zshrc_deferred() {
+  # Completions: full rebuild once a day or when fpath changes, else trust the dump.
+  autoload -Uz compinit
+  local zcd=${ZDOTDIR:-$HOME}/.zcompdump fp=${(j.:.)fpath} oldfp
+  local -a stale=($zcd(N.mh+24))
+  [[ -r $zcd.fpath ]] && oldfp=$(<$zcd.fpath)
+  if [[ ! -s $zcd || $oldfp != $fp || $#stale -gt 0 ]]; then
+    compinit -d $zcd && touch $zcd && print -r -- $fp >| $zcd.fpath
+  else
+    compinit -C -d $zcd
+  fi
+  { [[ $zcd.zwc -nt $zcd ]] || zcompile $zcd } &!
+
+  autoload -U +X bashcompinit && bashcompinit
+  (( $+commands[terraform] )) && complete -o nospace -C ${commands[terraform]} terraform
+
+  source $ZPLUGDIR/fzf-tab/fzf-tab.plugin.zsh
+  _cached_init fzf.zsh fzf fzf --zsh
+  # ponytail: Claude Code's Bash tool re-sources a function-only snapshot of this
+  # file per command, which drops the chpwd_functions array zoxide registers here,
+  # tripping its doctor check as a false positive. Real interactive shells are unaffected.
+  [[ -n "$CLAUDECODE" ]] && export _ZO_DOCTOR=0
+  _cached_init zoxide.zsh zoxide zoxide init --cmd cd zsh
+  source $ZPLUGDIR/zsh-autosuggestions/zsh-autosuggestions.zsh
+  source $ZPLUGDIR/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh  # must be last
+}
 
 # Key Bindings
 bindkey -e
@@ -98,30 +150,14 @@ bindkey '^[[1;5D' backward-word    # Ctrl+left arrow
 
 export EDITOR="nvim"
 
-# Shell integrations
-# Sources `<cmd> <args>` output from a cache, regenerated when the binary's
-# resolved path changes (brew upgrade moves the Cellar path; bottle mtimes can't be trusted).
-_cached_init() {
-  local name=$1 bin=${commands[$2]:A}
-  [[ -n $bin ]] || return 0
-  local cache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh-init/$name.zsh
-  local stamp="# $bin ${(j: :)@[3,-1]}" first
-  [[ -s $cache ]] && read -r first < $cache
-  if [[ $first != "$stamp" || ${ZDOTDIR:-$HOME}/.zshrc -nt $cache ]]; then
-    mkdir -p ${cache:h}
-    { print -r -- $stamp; ${@[2,-1]} } >| $cache
-  fi
-  source $cache
-}
-_cached_init fzf fzf --zsh
-# ponytail: Claude Code's Bash tool re-sources a function-only snapshot of this
-# file per command, which drops the chpwd_functions array zoxide registers here,
-# tripping its doctor check as a false positive. Real interactive shells are unaffected.
-[[ -n "$CLAUDECODE" ]] && export _ZO_DOCTOR=0
-_cached_init zoxide zoxide init --cmd cd zsh
-
 # mise (node, etc.): only where installed (Omarchy); macOS gets node from brew.
-_cached_init mise mise activate zsh
+_cached_init mise.zsh mise mise activate zsh
+
+if [[ -o zle && -t 0 && -t 1 && -z $ZSH_NO_DEFER ]] && source $ZPLUGDIR/zsh-defer/zsh-defer.plugin.zsh; then
+  zsh-defer -p _zshrc_deferred  # -p: plugins don't change the prompt; skip re-rendering it
+else
+  _zshrc_deferred
+fi
 
 myip() {
     local ip=$(curl -s -4 ifconfig.me)
