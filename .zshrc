@@ -69,7 +69,8 @@ _cached_init() {
 # config has no right_format. Bake PROMPT2 in and drop the empty RPROMPT.
 _starship_conf=${STARSHIP_CONFIG:-$HOME/.config/starship.toml}
 _starship_init() {
-  local p2=$(starship prompt --continuation) skip='^PROMPT2='
+  # STARSHIP_SHELL=zsh makes starship wrap escapes in %{ %} so zsh measures the width right.
+  local p2=$(STARSHIP_SHELL=zsh starship prompt --continuation) skip='^PROMPT2='
   grep -q '^right_format' $_starship_conf 2>/dev/null || skip+='|^RPROMPT='
   starship init zsh --print-full-init | grep -Ev $skip
   print -r -- "PROMPT2=${(q+)p2}"
@@ -99,8 +100,8 @@ _zshrc_deferred() {
   autoload -U +X bashcompinit && bashcompinit
   (( $+commands[terraform] )) && complete -o nospace -C ${commands[terraform]} terraform
 
-  source $ZPLUGDIR/fzf-tab/fzf-tab.plugin.zsh
   _cached_init fzf.zsh fzf fzf --zsh
+  source $ZPLUGDIR/fzf-tab/fzf-tab.plugin.zsh  # after fzf, or fzf's ^I binding wins
   # ponytail: Claude Code's Bash tool re-sources a function-only snapshot of this
   # file per command, which drops the chpwd_functions array zoxide registers here,
   # tripping its doctor check as a false positive. Real interactive shells are unaffected.
