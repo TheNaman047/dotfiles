@@ -1,4 +1,6 @@
 # zmodload zsh/zprof  ## Uncomment this & the last line to enable zsh-profiling
+typeset -U path fpath
+
 # Set the directory we want to store zinit and plugins
 ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
 
@@ -28,19 +30,28 @@ zinit wait lucid for \
 zinit wait lucid atpull'zinit creinstall -q .' for \
   zsh-users/zsh-completions
 
-# Check for macos for configuring brew
-if type brew &>/dev/null
-then
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-  FPATH="$(brew --prefix)/share/zsh/site-functions:${FPATH}"
+# Homebrew (macOS): .zprofile already ran `brew shellenv`; reuse it instead of
+# forking brew again, which cost ~20ms per shell.
+if [[ -z $HOMEBREW_PREFIX && -x /opt/homebrew/bin/brew ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv zsh)"
 fi
-# Load completions
-# zinit cclear
+if [[ -n $HOMEBREW_PREFIX ]]; then
+  path=($HOMEBREW_PREFIX/bin $HOMEBREW_PREFIX/sbin $path)
+  fpath=($HOMEBREW_PREFIX/share/zsh/site-functions $fpath)
+fi
+[[ -d ~/.bun ]] && fpath+=(~/.bun)
+
+# Load completions: full rebuild at most once a day, otherwise trust the dump.
 autoload -Uz compinit
-for dump in ~/.zcompdump(N.mh+24); do
-  compinit
-done
-compinit -C
+_zcd=${ZDOTDIR:-$HOME}/.zcompdump
+_zcd_stale=($_zcd(N.mh+24))
+if (( $#_zcd_stale )) || [[ ! -s $_zcd ]]; then
+  compinit -d $_zcd && touch $_zcd
+else
+  compinit -C -d $_zcd
+fi
+{ [[ $_zcd.zwc -nt $_zcd ]] || zcompile $_zcd } &!
+unset _zcd _zcd_stale
 zinit cdreplay -q
 
 # Load bash completions for tools like terraform
@@ -88,15 +99,29 @@ bindkey '^[[1;5D' backward-word    # Ctrl+left arrow
 export EDITOR="nvim"
 
 # Shell integrations
-eval "$(fzf --zsh)"
+# Sources `<cmd> <args>` output from a cache, regenerated when the binary's
+# resolved path changes (brew upgrade moves the Cellar path; bottle mtimes can't be trusted).
+_cached_init() {
+  local name=$1 bin=${commands[$2]:A}
+  [[ -n $bin ]] || return 0
+  local cache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh-init/$name.zsh
+  local stamp="# $bin ${(j: :)@[3,-1]}" first
+  [[ -s $cache ]] && read -r first < $cache
+  if [[ $first != "$stamp" || ${ZDOTDIR:-$HOME}/.zshrc -nt $cache ]]; then
+    mkdir -p ${cache:h}
+    { print -r -- $stamp; ${@[2,-1]} } >| $cache
+  fi
+  source $cache
+}
+_cached_init fzf fzf --zsh
 # ponytail: Claude Code's Bash tool re-sources a function-only snapshot of this
 # file per command, which drops the chpwd_functions array zoxide registers here,
 # tripping its doctor check as a false positive. Real interactive shells are unaffected.
 [[ -n "$CLAUDECODE" ]] && export _ZO_DOCTOR=0
-eval "$(zoxide init --cmd cd zsh)"
+_cached_init zoxide zoxide init --cmd cd zsh
 
-# mise (node, etc.)
-eval "$(mise activate zsh)"
+# mise (node, etc.): only where installed (Omarchy); macOS gets node from brew.
+_cached_init mise mise activate zsh
 
 myip() {
     local ip=$(curl -s -4 ifconfig.me)
@@ -135,9 +160,6 @@ esac
 # opencode
 export PATH=/Users/thenaman047/.opencode/bin:$PATH
 
-# bun completions
-[ -s "/Users/thenaman047/.bun/_bun" ] && source "/Users/thenaman047/.bun/_bun"
-
 # pnpm
 export PNPM_HOME="/Users/thenaman047/Library/pnpm"
 case ":$PATH:" in
@@ -150,3 +172,6 @@ esac
 case ":$PATH:" in *":$HOME/.kiri/bin:"*) ;; *) export PATH="$PATH:$HOME/.kiri/bin" ;; esac
 
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
+
+# Scalar PATH assignments above bypass `typeset -U`; re-apply it.
+path=($path)
