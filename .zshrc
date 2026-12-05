@@ -110,7 +110,7 @@ _zshrc_deferred() {
   source $ZPLUGDIR/zsh-autosuggestions/zsh-autosuggestions.zsh
   source $ZPLUGDIR/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh  # must be last
   # Autosuggestions normally binds its widgets from a precmd hook; do it now so
-  # zsh-defer needn't re-run all precmd hooks (mise's costs ~18ms on Linux).
+  # zsh-defer needn't re-run every precmd hook.
   (( $+functions[_zsh_autosuggest_start] )) && _zsh_autosuggest_start
 }
 
@@ -154,8 +154,11 @@ bindkey '^[[1;5D' backward-word    # Ctrl+left arrow
 
 export EDITOR="nvim"
 
-# mise (node, etc.): only where installed (Omarchy); macOS gets node from brew.
-_cached_init mise.zsh mise mise activate zsh
+# mise (node, etc.), where installed. Shims mode: a static PATH entry instead of
+# a `mise hook-env` run on every prompt (18-26ms each). Tool versions still follow
+# mise.toml per directory (resolved by the shims); mise.toml [env] vars are not
+# exported into the shell.
+_cached_init mise.zsh mise mise activate zsh --shims
 
 if [[ -o zle && -t 0 && -t 1 && -z $ZSH_NO_DEFER ]] && source $ZPLUGDIR/zsh-defer/zsh-defer.plugin.zsh; then
   zsh-defer -mp _zshrc_deferred  # no precmd re-run or prompt re-render: plugins change neither
