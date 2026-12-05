@@ -1,4 +1,4 @@
--- after/plugin/herdr_nav.lua owns <C-hjkl> (vim splits -> herdr panes -> tmux).
+-- after/plugin/mux_nav.lua owns <C-hjkl> (vim splits -> herdr / tmux / Rex panes).
 -- Must be set before the plugin loads, or it installs its own mappings.
 vim.g.tmux_navigator_no_mappings = 1
 

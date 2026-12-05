@@ -12,11 +12,30 @@ for _, key in ipairs({
   rex.unbind(key)
 end
 
--- vim-tmux-navigator style pane focus, no prefix
-rex.bind("ctrl+h", "pane.focus", { direction = "left" })
-rex.bind("ctrl+j", "pane.focus", { direction = "down" })
-rex.bind("ctrl+k", "pane.focus", { direction = "up" })
-rex.bind("ctrl+l", "pane.focus", { direction = "right" })
+-- vim-tmux-navigator style pane focus, no prefix. When (n)vim is in front the key
+-- goes to it instead; nvim/lua/config/mux_nav.lua runs `rex focus` at a split edge.
+local function is_vim(fg)
+  if type(fg) ~= "table" then return false end
+  for _, p in ipairs({ fg.name, fg.argv0, fg.path, fg.invoked_path }) do
+    local base = type(p) == "string" and p:match("([^/]+)$") or ""
+    -- Same family vim-tmux-navigator matches: vim, nvim, view, vimdiff, gvim, vimx...
+    if base:match("^g?view$") or base:match("^g?n?vim?x?$") or base:match("^g?n?vim?x?diff$") then
+      return true
+    end
+  end
+  return false
+end
+
+for key, direction in pairs({ ["ctrl+h"] = "left", ["ctrl+j"] = "down", ["ctrl+k"] = "up", ["ctrl+l"] = "right" }) do
+  rex.bind(key, function(ctx)
+    local proc = rex.block.call("com.superlogical.terminal", "process", { block_id = ctx.block_id })
+    if proc and is_vim(proc.foreground) then
+      return false
+    end
+    rex.session.focus_direction{ session_id = ctx.session_id, direction = direction }
+    return true
+  end)
+end
 
 -- tmux (prefix ctrl+s)
 rex.bind("ctrl+s>ctrl+s", "pane.send_key", { key = "ctrl+s" })
