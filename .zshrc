@@ -211,3 +211,4 @@ case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$P
 
 # Scalar PATH assignments above bypass `typeset -U`; re-apply it.
 path=($path)
+export BKT_KEYRING_COLLECTION="Default_keyring"

@@ -157,7 +157,7 @@ height = "80%"
 # Each press asks the focused pane's foreground process: if it's vim/nvim the
 # key is forwarded into the pane (vim moves its own splits, and calls
 # `herdr pane focus` when it hits an edge); otherwise herdr moves pane focus.
-# Editor side lives in ~/.config/nvim/after/plugin/herdr_nav.lua.
+# Editor side lives in ~/.config/nvim/after/plugin/mux_nav.lua.
 # Requires: herdr plugin install paulbkim-dev/vim-herdr-navigation
 [[keys.command]]
 key = "ctrl+h"
