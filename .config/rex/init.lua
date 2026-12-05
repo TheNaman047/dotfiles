@@ -26,9 +26,20 @@ local function is_vim(fg)
   return false
 end
 
+-- Key-bound functions aren't documented to get ctx.block_id; fall back to the active window's focus.
+local function focused_block(ctx)
+  if ctx.block_id then return ctx.block_id end
+  local view = rex.session.view{ session_id = ctx.session_id }
+  if not view then return nil end
+  for _, w in ipairs(view.windows or {}) do
+    if w.window_id == view.active_window_id then return w.focused_block_id end
+  end
+end
+
 for key, direction in pairs({ ["ctrl+h"] = "left", ["ctrl+j"] = "down", ["ctrl+k"] = "up", ["ctrl+l"] = "right" }) do
   rex.bind(key, function(ctx)
-    local proc = rex.block.call("com.superlogical.terminal", "process", { block_id = ctx.block_id })
+    local block = focused_block(ctx)
+    local proc = block and rex.block.call("com.superlogical.terminal", "process", { block_id = block })
     if proc and is_vim(proc.foreground) then
       return false
     end
