@@ -109,6 +109,9 @@ _zshrc_deferred() {
   _cached_init zoxide.zsh zoxide zoxide init --cmd cd zsh
   source $ZPLUGDIR/zsh-autosuggestions/zsh-autosuggestions.zsh
   source $ZPLUGDIR/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh  # must be last
+  # Autosuggestions normally binds its widgets from a precmd hook; do it now so
+  # zsh-defer needn't re-run all precmd hooks (mise's costs ~18ms on Linux).
+  (( $+functions[_zsh_autosuggest_start] )) && _zsh_autosuggest_start
 }
 
 # Key Bindings
@@ -155,7 +158,7 @@ export EDITOR="nvim"
 _cached_init mise.zsh mise mise activate zsh
 
 if [[ -o zle && -t 0 && -t 1 && -z $ZSH_NO_DEFER ]] && source $ZPLUGDIR/zsh-defer/zsh-defer.plugin.zsh; then
-  zsh-defer -p _zshrc_deferred  # -p: plugins don't change the prompt; skip re-rendering it
+  zsh-defer -mp _zshrc_deferred  # no precmd re-run or prompt re-render: plugins change neither
 else
   _zshrc_deferred
 fi
