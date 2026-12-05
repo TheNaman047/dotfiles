@@ -121,3 +121,126 @@ rex.bind("resize/right", "pane.resize", { direction = "right" })
 
 -- Ghostty
 rex.bind("alt+cmd+r", "client.config.reload")
+
+-- Project workspaces, port of tmux/scripts/project-picker.sh (tmux prefix P).
+-- ctrl+s p picks one: jumps to its session if running, otherwise builds it first.
+-- From a shell: rex do project name=vidopix   (prefix=test- for a dry run)
+local NVIM = "nvim .\n"
+local CLAUDE_NVIM = [[nvim . -c "execute 'ClaudeCode agents --cwd ' . shellescape(getcwd())"]] .. "\n"
+
+local function sh(script)
+  local r = rex.exec{ "sh", "-c", script }
+  return (r and r.ok and r.stdout) or ""
+end
+
+-- Each window: { name, dir relative to ~/Projects (or absolute), text typed into its shell }.
+-- Panes start as a shell, so quitting nvim drops back to a prompt instead of closing it.
+local PROJECTS = {
+  { name = "vidopix", windows = function()
+    return {
+      { "backend", "ai-emotion/code/ai-emotion-backend", NVIM },
+      { "infra", "ai-emotion/code/ai-emotion-infra", NVIM },
+    }
+  end },
+  { name = "medlink", windows = function()
+    -- Every alfa-medlink-* repo except git worktrees (-wt-), named after the part past the prefix.
+    local w = {}
+    for dir in sh('for d in ~/Projects/alfa/code/alfa-medlink-*/; do [ -d "$d" ] && echo "${d%/}"; done'):gmatch("[^\n]+") do
+      if not dir:find("-wt-", 1, true) then
+        w[#w + 1] = { dir:match("alfa%-medlink%-(.+)$"), dir, NVIM }
+      end
+    end
+    return w
+  end },
+  { name = "coverstar", windows = function()
+    return {
+      { "backend", "coverstar/code/spotlight-backend", CLAUDE_NVIM },
+      { "db-dev", "coverstar/code/spotlight-backend", "nvim -c 'DBUIConnect spotlight1-pgcat-dev'\n" },
+      { "db-prod", "coverstar/code/spotlight-backend", "nvim -c 'DBUIConnect spotlight2-pgcat-prod'\n" },
+      { "agents", "coverstar/code/coverstar-agents", NVIM },
+    }
+  end },
+  { name = "alfa", windows = function()
+    return { { "iac", "alfa/code/alfa-iac", NVIM } }
+  end },
+  { name = "emoney", windows = function()
+    return { { "code", "emoney/code", NVIM } }
+  end },
+  -- sesh.toml's `ae` session.
+  { name = "ai-emotion", windows = function()
+    return {
+      { "backend", "ai-emotion/code/ai-emotion-backend", NVIM },
+      { "ui", "ai-emotion/code/ai-emotion-ui", NVIM },
+      { "ml-v3", "ai-emotion/code/ai-emotion-ml-v3", NVIM },
+      { "infra", "ai-emotion/code/ai-emotion-infra", NVIM },
+      { "server", "ai-emotion", "ssh ai-emotion-gpu-dev\n" },
+    }
+  end },
+}
+
+local function find_session(label)
+  for _, s in ipairs(rex.call("session.list", {}).sessions or {}) do
+    if s.label == label then return s.session_id end
+  end
+end
+
+local function build_session(label, windows)
+  local root = sh("cd ~/Projects && pwd"):gsub("\n$", "")
+  local function window(w)
+    local dir = w[2]:sub(1, 1) == "/" and w[2] or (root .. "/" .. w[2])
+    return {
+      window_label = w[1],
+      layout = { block = { flavor = "com.superlogical.terminal.shell", options = { cwd = dir, initial_input = w[3] } } },
+    }
+  end
+  local initial = {}
+  for _, w in ipairs(windows) do initial[#initial + 1] = window(w) end
+  local r = rex.call("session.create", { label = label, initial_windows = initial })
+  -- Lua calls on any session but the caller's silently return nil until attached.
+  pcall(rex.session.attach, { session_id = r.session_id })
+  -- session.create leaves the last window active; tmux landed on the first.
+  rex.call("session.focus_window", { session_id = r.session_id, window_id = r.initial_windows[1].window_id })
+  return r.session_id
+end
+
+local function pick_project()
+  local items = {}
+  for _, p in ipairs(PROJECTS) do
+    items[#items + 1] = {
+      id = p.name, title = p.name, icon = "folder",
+      detail = find_session(p.name) and "● running" or nil,
+    }
+  end
+  local ok, res = pcall(rex.ui.pick, { title = "Open project", items = items })
+  if not ok or res == nil then return nil end
+  if type(res) == "string" then return res end
+  return (res.ids and res.ids[1]) or res.id or res[1]
+end
+
+rex.action{
+  name = "project",
+  title = "Open Project Workspace…",
+  run = function(_, args)
+    args = args or {}
+    local name = args.name or pick_project()
+    if not name then return end
+    local project
+    for _, p in ipairs(PROJECTS) do
+      if p.name == name then project = p end
+    end
+    if not project then error("project: unknown project '" .. tostring(name) .. "'") end
+
+    local label = (args.prefix or "") .. name
+    local session = find_session(label)
+    if not session then
+      local windows = project.windows()
+      if #windows == 0 then error("project: no directories found for '" .. name .. "'") end
+      session = build_session(label, windows)
+    end
+    if args.select ~= "false" then
+      rex.invoke("session.select", { session_id = session })
+    end
+    return { session_id = session, label = label }
+  end,
+}
+rex.bind("ctrl+s>p", "project")
