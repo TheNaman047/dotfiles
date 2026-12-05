@@ -17,7 +17,7 @@ require "oil".setup({
     ["<C-p>"] = false,
     ["g."] = { "actions.toggle_hidden", mode = "n" },
     -- Unbind oil's defaults (<C-h> select_split, <C-l> refresh) so the global
-    -- <C-hjkl> maps from after/plugin/herdr_nav.lua apply in oil buffers too.
+    -- <C-hjkl> maps from after/plugin/mux_nav.lua apply in oil buffers too.
     ["<C-h>"] = false,
     ["<C-j>"] = false,
     ["<C-k>"] = false,
