@@ -28,6 +28,16 @@ if [[ -n $HOMEBREW_PREFIX ]]; then
 fi
 [[ -d ~/.bun ]] && fpath+=(~/.bun)
 
+# gopass secrets for every shell (Rex has no tmux-style global env). Sourcing the
+# 0600 cache forks nothing; the script decrypts only when it's missing or >12h old.
+# Skipped over SSH so a stale cache can't block on a pinentry dialog on the Mac.
+() {
+  local f=${${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}%/}/gopass-secrets-$UID.env
+  local -a fresh=( $f(N.mm-720) )
+  (( $#fresh )) || [[ -n $SSH_CONNECTION ]] || ~/.config/secrets/load-secrets.sh
+  [[ -r $f ]] && source $f
+}
+
 # Plugins: plain git clones, loaded after the first prompt by zsh-defer.
 # `zplug-update` pulls them all.
 ZPLUGDIR=${XDG_DATA_HOME:-$HOME/.local/share}/zsh-plugins
