@@ -123,8 +123,8 @@ rex.bind("resize/right", "pane.resize", { direction = "right" })
 rex.bind("alt+cmd+r", "client.config.reload")
 
 -- Project workspaces, port of tmux/scripts/project-picker.sh (tmux prefix P).
--- ctrl+s p picks one: jumps to its session if running, otherwise builds it first.
--- From a shell: rex do project name=vidopix   (prefix=test- for a dry run)
+-- ctrl+s p opens an fzf popup: jumps to the session if running, otherwise builds it first.
+-- From a shell: rex do project name=vidopix   (prefix=test- select=false for a dry run)
 local NVIM = "nvim .\n"
 local CLAUDE_NVIM = [[nvim . -c "execute 'ClaudeCode agents --cwd ' . shellescape(getcwd())"]] .. "\n"
 
@@ -203,27 +203,42 @@ local function build_session(label, windows)
   return r.session_id
 end
 
-local function pick_project()
-  local items = {}
-  for _, p in ipairs(PROJECTS) do
-    items[#items + 1] = {
-      id = p.name, title = p.name, icon = "folder",
-      detail = find_session(p.name) and "● running" or nil,
-    }
+-- Show the session in every connected app (needs Remote Control on in Rex Settings > General).
+local function show_session(session)
+  for _, c in ipairs(rex.call("client.list", {}).clients or {}) do
+    if c.info and c.info.kind == "app" and c.connection_state == "connected" then
+      pcall(rex.call, "client.perform", { client_id = c.client_id, action = "session.select", args = { session_id = session } })
+    end
   end
-  local ok, res = pcall(rex.ui.pick, { title = "Open project", items = items })
-  if not ok or res == nil then return nil end
-  if type(res) == "string" then return res end
-  return (res.ids and res.ids[1]) or res.id or res[1]
+end
+
+-- Rex.app answers rex.ui.pick with nil, "unsupported", so the picker is an fzf popup
+-- (rex/scripts/project-picker.sh) that calls back into this action, like tmux's display-popup.
+local function open_picker(session)
+  rex.call("session.new_layer", {
+    session_id = session,
+    bounds = { 0.25, 0.25, 0.5, 0.45 },
+    focus = true,
+    layout = { block = { flavor = "com.superlogical.terminal.shell", options = {
+      command = { "sh", "-c", "exec ~/.config/rex/scripts/project-picker.sh" },
+    } } },
+  })
 end
 
 rex.action{
   name = "project",
   title = "Open Project Workspace…",
-  run = function(_, args)
+  run = function(ctx, args)
     args = args or {}
-    local name = args.name or pick_project()
-    if not name then return end
+    if args.list then
+      local out = {}
+      for _, p in ipairs(PROJECTS) do
+        out[#out + 1] = { name = p.name, running = find_session(p.name) ~= nil }
+      end
+      return out
+    end
+    local name = args.name
+    if not name then return open_picker(ctx.session_id) end
     local project
     for _, p in ipairs(PROJECTS) do
       if p.name == name then project = p end
@@ -237,9 +252,7 @@ rex.action{
       if #windows == 0 then error("project: no directories found for '" .. name .. "'") end
       session = build_session(label, windows)
     end
-    if args.select ~= "false" then
-      rex.invoke("session.select", { session_id = session })
-    end
+    if args.select ~= "false" then show_session(session) end
     return { session_id = session, label = label }
   end,
 }
