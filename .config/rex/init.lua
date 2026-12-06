@@ -166,16 +166,6 @@ local PROJECTS = {
   { name = "emoney", windows = function()
     return { { "code", "emoney/code", NVIM } }
   end },
-  -- sesh.toml's `ae` session.
-  { name = "ai-emotion", windows = function()
-    return {
-      { "backend", "ai-emotion/code/ai-emotion-backend", NVIM },
-      { "ui", "ai-emotion/code/ai-emotion-ui", NVIM },
-      { "ml-v3", "ai-emotion/code/ai-emotion-ml-v3", NVIM },
-      { "infra", "ai-emotion/code/ai-emotion-infra", NVIM },
-      { "server", "ai-emotion", "ssh ai-emotion-gpu-dev\n" },
-    }
-  end },
 }
 
 local function find_session(label)
