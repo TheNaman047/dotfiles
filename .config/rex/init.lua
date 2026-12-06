@@ -105,7 +105,7 @@ rex.bind("ctrl+s>8", "client.tab.goto", { index = 8 })
 rex.bind("ctrl+s>9", "client.tab.goto", { index = 9 })
 rex.bind("ctrl+s>s", "session.switch")
 rex.bind("ctrl+s>t", "client.sidebar.toggle")
-rex.bind("ctrl+s>shift+w", "session.rename")
+rex.bind("ctrl+s>shift+4", "session.rename") -- tmux's default prefix $
 rex.bind("ctrl+s>shift+d", "session.close")
 rex.bind("ctrl+s>ctrl+g", "session.switch")
 
