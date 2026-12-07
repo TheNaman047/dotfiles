@@ -35,7 +35,7 @@ alias_auto_connect_delay = "300ms"
 #------------------------------------------------------------------------------
 [[session]]
 name = "ai-emotion"
-path = "~/Projects/ai-emotion/code/ai-emotion-backend"
+path = "~/Projects/vidopix/code/ai-emotion-backend"
 alias = "ae"
 icon = "◆"
 windows = ["ae-ui", "ae-ml-v3", "ae-infra", "ae-server"]
@@ -43,23 +43,23 @@ startup_command = "nvim ."
 
 [[window]]
 name = "ae-ui"
-path = "~/Projects/ai-emotion/code/ai-emotion-ui"
+path = "~/Projects/vidopix/code/ai-emotion-ui"
 startup_script = "nvim ."
 
 [[window]]
 name = "ae-ml-v3"
-path = "~/Projects/ai-emotion/code/ai-emotion-ml-v3"
+path = "~/Projects/vidopix/code/ai-emotion-ml-v3"
 startup_script = "nvim ."
 
 # New since the script was written.
 [[window]]
 name = "ae-infra"
-path = "~/Projects/ai-emotion/code/ai-emotion-infra"
+path = "~/Projects/vidopix/code/ai-emotion-infra"
 startup_script = "nvim ."
 
 [[window]]
 name = "ae-server"
-path = "~/Projects/ai-emotion"
+path = "~/Projects/vidopix"
 startup_script = "ssh ai-emotion-gpu-dev"
 
 

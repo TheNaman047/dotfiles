@@ -63,6 +63,15 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/block-secrets.sh"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -134,10 +143,12 @@
   "enabledPlugins": {
     "last30days@last30days-skill": true,
     "typesafe@typesafe-ai": true,
-    "vidopix-mcp@vidopix-marketplace": true,
-    "tokeneconomizer@tokeneconomizer": true,
     "backend@coverstar-agents": true,
-    "core@coverstar-agents": true
+    "core@coverstar-agents": true,
+    "cc-plugin-example-prompts@builtin": false,
+    "cc-plugin-promos@builtin": false,
+    "cc-plugin-keep-awake@builtin": false,
+    "cc-plugin-telemetry@builtin": false
   },
   "extraKnownMarketplaces": {
     "coverstar-agents": {
@@ -194,7 +205,6 @@
       "effortLevel": "high"
     }
   },
-  "advisorModel": "opus",
   "awaySummaryEnabled": false,
   "tui": "fullscreen",
   "theme": "custom:kanagawa-wave",
