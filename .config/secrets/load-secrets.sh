@@ -17,7 +17,16 @@ dir=${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}
 CACHE="${dir%/}/gopass-secrets-$(id -u).env"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
+# One refresh at a time. A failed refresh (e.g. pinentry cancelled) keeps the
+# lock, so new shells don't re-prompt for 10 minutes; --refresh overrides.
+LOCK="$CACHE.lock"
+lock() {
+	[ -n "$(find "$LOCK" -maxdepth 0 -mmin +10 2>/dev/null)" ] && rmdir "$LOCK" 2>/dev/null
+	mkdir "$LOCK" 2>/dev/null
+}
+
 refresh() {
+	lock || return 0
 	umask 077
 	tmp="$CACHE.$$"
 	: >"$tmp" || return 1
@@ -27,12 +36,13 @@ refresh() {
 		printf "export %s='%s'\n" "$name" "$(printf '%s' "$value" | sed "s/'/'\\\\''/g")"
 	done >"$tmp" || { rm -f "$tmp"; echo "load-secrets: gopass failed, kept old cache" >&2; return 1; }
 	mv -f "$tmp" "$CACHE"
+	rmdir "$LOCK"
 }
 
 stale() { [ ! -s "$CACHE" ] || [ -n "$(find "$CACHE" -mmin +720 2>/dev/null)" ]; }
 
 case $1 in
---refresh) refresh ;;
+--refresh) rmdir "$LOCK" 2>/dev/null; refresh ;;
 *) stale && refresh ;;
 esac
 

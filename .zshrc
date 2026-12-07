@@ -30,11 +30,14 @@ fi
 
 # gopass secrets for every shell (Rex has no tmux-style global env). Sourcing the
 # 0600 cache forks nothing; the script decrypts only when it's missing or >12h old.
-# Skipped over SSH so a stale cache can't block on a pinentry dialog on the Mac.
+# The refresh runs in the background: a pinentry prompt must never hold up shell
+# startup (it hung every new terminal on Linux). Skipped over SSH so it can't pop
+# a dialog on the remote desktop.
 () {
   local f=${${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}%/}/gopass-secrets-$UID.env
   local -a fresh=( $f(N.mm-720) )
-  (( $#fresh )) || [[ -n $SSH_CONNECTION ]] || ~/.config/secrets/load-secrets.sh
+  (( $#fresh )) || [[ -n $SSH_CONNECTION || ! -x ~/.config/secrets/load-secrets.sh ]] ||
+    ~/.config/secrets/load-secrets.sh >/dev/null 2>&1 &!
   [[ -r $f ]] && source $f
 }
 
