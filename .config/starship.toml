@@ -9,7 +9,7 @@ $git_state\
 $git_status\
 $git_metrics\
 $fill\
-$nodejs\
+${custom.node}\
 $java\
 $aws\
 $conda\
@@ -58,8 +58,16 @@ style = "yellow"
 [memory_usage]
 symbol = " "
 
-[nodejs]
-format = "[$symbol ($version )]($style)"
+# Asks mise instead of running `node --version`: through a mise shim that
+# auto-installs an uninstalled .nvmrc version and blows command_timeout.
+# A trailing "!" means the pinned version isn't installed (`mise install`).
+[custom.node]
+command = 'p=$(mise where node 2>/dev/null) && echo "v${p##*/}" || echo "v$(mise current node 2>/dev/null) !"'
+detect_files = ['package.json', '.nvmrc', '.node-version']
+detect_extensions = ['js', 'mjs', 'cjs', 'ts', 'mts', 'cts']
+detect_folders = ['node_modules']
+shell = ['sh']
+format = "[$symbol ($output )]($style)"
 style = 'green'
 symbol = '󰎙'
 
