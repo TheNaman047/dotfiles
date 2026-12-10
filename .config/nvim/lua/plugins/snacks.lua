@@ -8,9 +8,35 @@ require("nvim-web-devicons").setup({ prefix = true })
 
 local Snacks = require("snacks")
 
+-- Rex speaks the kitty graphics protocol (it is Ghostty-based), but snacks.image
+-- only recognises terminals by name: Rex answers XTVERSION with "rex …", and under
+-- tmux snacks reads #{client_termname}, which is plain xterm-256color.
+local function in_rex()
+  if vim.env.TERM_PROGRAM == "rex" then
+    return true
+  end
+  if vim.env.TMUX then
+    local ok, out = pcall(vim.fn.system, { "tmux", "display-message", "-p", "#{client_termtype}" })
+    return ok and out:lower():find("^rex") ~= nil
+  end
+  return false
+end
+if vim.env.SNACKS_GHOSTTY == nil and in_rex() then
+  vim.env.SNACKS_GHOSTTY = "1"
+end
+
+-- snacks.image hard-codes `mmdc` for mermaid; bin/mmdc wraps mmdr instead, so
+-- diagrams render without mermaid-cli's headless Chrome. Scoped to nvim's PATH.
+vim.env.PATH = vim.fn.stdpath("config") .. "/bin:" .. vim.env.PATH
+
 Snacks.setup({
   dim = { enabled = false },
-  image = { enabled = false },
+  image = {
+    enabled = true,
+    -- float only: the buffer stays plain text (see markview removal, #14);
+    -- images and ```mermaid blocks pop up while the cursor is on them.
+    doc = { enabled = true, inline = false, float = true },
+  },
   indent = { enabled = false },
   notifier = { enabled = true },
   picker = {
