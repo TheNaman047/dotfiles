@@ -6,8 +6,8 @@ local PREVIEW_ID = 99
 
 local preview = nil
 
--- The saved file itself, so relative image paths resolve and --watch follows
--- later saves; a temp copy only when the buffer has unsaved edits.
+-- The saved file itself, so relative links and images resolve; a temp copy
+-- only when the buffer has unsaved edits.
 local function source()
   local file = vim.api.nvim_buf_get_name(0)
   if file ~= "" and not vim.bo.modified and vim.uv.fs_stat(file) then
@@ -18,41 +18,36 @@ local function source()
   return tmp, tmp
 end
 
-local function command(file)
-  return "mdfried --watch " .. vim.fn.shellescape(file)
-end
+local function open_preview()
+  if vim.fn.executable("mdcat") == 0 then
+    vim.notify("mdcat not found on PATH", vim.log.levels.ERROR)
+    return
+  end
 
--- nvim's :terminal drops kitty graphics, so mdfried there falls back to
--- half-block images. A tmux popup passes them through (allow-passthrough).
-local function open_popup(file, tmp)
-  vim.system({
-    "tmux", "display-popup", "-E", "-w", "85%", "-h", "85%",
-    "-d", vim.fn.getcwd(), command(file),
-  }, {}, function()
-    if tmp then
-      vim.schedule(function() vim.fn.delete(tmp) end)
-    end
-  end)
-end
-
-local function open_float(file, tmp)
-  -- The window may already be gone (:q) while mdfried is still running.
+  -- The window may already be gone (:q) while mdcat is still running.
   if preview then
     preview:shutdown()
     preview = nil
   end
 
+  local file, tmp = source()
+  local width = math.floor(vim.o.columns * 0.85)
+  local height = math.floor(vim.o.lines * 0.85)
+
   preview = Terminal:new({
     id = PREVIEW_ID,
-    cmd = command(file),
+    -- --theme auto misdetects the background inside nvim's PTY.
+    cmd = string.format(
+      "mdcat --paginate --theme %s --columns %d %s",
+      vim.o.background == "light" and "light" or "dark",
+      math.max(width - 4, 40),
+      vim.fn.shellescape(file)
+    ),
     hidden = true, -- keep it out of <leader>t / ToggleTermToggleAll
     direction = "float",
     close_on_exit = true,
-    display_name = "mdfried",
-    float_opts = {
-      width = math.floor(vim.o.columns * 0.85),
-      height = math.floor(vim.o.lines * 0.85),
-    },
+    display_name = "mdcat",
+    float_opts = { width = width, height = height },
     on_exit = function(term)
       if tmp then
         vim.fn.delete(tmp)
@@ -70,18 +65,9 @@ local function toggle_preview()
   if preview and preview:is_open() then
     preview:shutdown()
     preview = nil
-    return
-  end
-  if vim.fn.executable("mdfried") == 0 then
-    vim.notify("mdfried not found on PATH", vim.log.levels.ERROR)
-    return
-  end
-  local file, tmp = source()
-  if vim.env.TMUX then
-    open_popup(file, tmp)
   else
-    open_float(file, tmp)
+    open_preview()
   end
 end
 
-vim.keymap.set("n", "<leader>mv", toggle_preview, { desc = "Toggle markdown preview (mdfried)" })
+vim.keymap.set("n", "<leader>mv", toggle_preview, { desc = "Toggle markdown preview (mdcat)" })
