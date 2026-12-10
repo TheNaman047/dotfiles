@@ -25,6 +25,10 @@ if vim.env.SNACKS_GHOSTTY == nil and in_rex() then
   vim.env.SNACKS_GHOSTTY = "1"
 end
 
+-- snacks.image hard-codes `mmdc` for mermaid; bin/mmdc wraps mmdr instead, so
+-- diagrams render without mermaid-cli's headless Chrome. Scoped to nvim's PATH.
+vim.env.PATH = vim.fn.stdpath("config") .. "/bin:" .. vim.env.PATH
+
 Snacks.setup({
   dim = { enabled = false },
   image = {
