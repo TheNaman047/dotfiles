@@ -13,7 +13,7 @@ local keymaps = {
   { "<leader>gpr", "<cmd>Octo pr list<cr>",      desc = "List PRs" },
   { "<leader>gps", "<cmd>Octo pr search<cr>",    desc = "Search PRs" },
   -- bare `Octo review` = start_or_resume; `review start` hard-fails if a pending review exists
-  { "<leader>gpR", "<cmd>Octo review<cr>",       desc = "Start/resume PR review" },
+  { "<leader>gpv", "<cmd>Octo review<cr>",       desc = "Start/resume PR review" },
   { "<leader>gir", "<cmd>Octo issue list<cr>",   desc = "List issues" },
 }
 -- stylua: ignore end
