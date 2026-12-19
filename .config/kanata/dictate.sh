@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Toggle voxtype dictation, invoked from kanata, on both Linux and macOS.
+# Toggle voxtype dictation. Linux: run by the Hyprland F19 bind (as the user); also safe from root kanata.
 #
 # Why this wrapper exists: kanata runs as root on both platforms (a systemd
 # system service on Linux, and root for the Karabiner virtual HID driver on
