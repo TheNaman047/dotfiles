@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Apply one theme key across ghostty, tmux, nvim, and tuicr
+# Apply one theme key across ghostty, rex, claude code, tmux, nvim, tuicr, and vicinae
 set -euo pipefail
 
 THEME_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GHOSTTY_THEME_FILE="$HOME/.config/ghostty/theme.conf"
+GHOSTTY_THEMES_DIR="/Applications/Ghostty.app/Contents/Resources/ghostty/themes"
+CLAUDE_THEME_FILE="$HOME/.claude/themes/current.json"
 TMUX_ACTIVE_FILE="$HOME/.config/tmux/theme-active.conf"
 CURRENT_FILE="$THEME_DIR/current"
 UKIYO_APPLY="$HOME/.config/tmux/plugins/tmux-ukiyo/scripts/ukiyo.sh"
@@ -70,6 +72,45 @@ semantic_names="text bg_bar bg_pane highlight selection info accent notice error
 # Ghostty has no CLI/signal reload, so simulate its own reload_config keybind
 printf 'theme = %s\n' "$ghostty_name" >"$GHOSTTY_THEME_FILE"
 osascript -e 'tell application "System Events" to keystroke "r" using {command down, option down}' 2>/dev/null || true
+
+ghostty_theme="$GHOSTTY_THEMES_DIR/$ghostty_name"
+
+# rex: import the same Ghostty theme into every connected Rex app. Import is idempotent
+# (re-importing reuses the existing custom theme). Pinned to dark because every theme here
+# is dark; on "system", a light macOS shows Rex's light theme under nvim's dark one.
+if [ -f "$ghostty_theme" ] && command -v rex >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+  { rex --autostart=false client ls --json 2>/dev/null || true; } |
+    jq -r '.clients[]? | select(.info.kind == "app" and .connection_state == "connected") | .client_id' 2>/dev/null |
+    while read -r client; do
+      rex --autostart=false -C "$client" do client.theme.import path="$ghostty_theme" >/dev/null 2>&1 || true
+      rex --autostart=false -C "$client" do client.appearance.switch_mode mode=dark >/dev/null 2>&1 || true
+    done
+fi
+
+# claude code: rewrite the one custom theme settings.json points at (custom:current).
+# Claude watches ~/.claude/themes, so running sessions recolor without a restart.
+# palette 8 for the border: Ghostty's selection-background equals the text color in some themes.
+if [ -f "$ghostty_theme" ]; then
+  ghostty_key() { awk -v k="$1" '$1 == k { print $3; exit }' "$ghostty_theme"; }
+  ghostty_palette() { awk -v n="$1" '$1 == "palette" { split($3, a, "="); if (a[1] == n) { print a[2]; exit } }' "$ghostty_theme"; }
+  mkdir -p "$(dirname "$CLAUDE_THEME_FILE")"
+  tmp="$(mktemp "$CLAUDE_THEME_FILE.XXXXXX")"
+  cat >"$tmp" <<EOF
+{
+  "name": "Dotfiles: $label",
+  "base": "dark",
+  "overrides": {
+    "claude": "$(ghostty_palette 4)",
+    "text": "$(ghostty_key foreground)",
+    "error": "$(ghostty_palette 1)",
+    "success": "$(ghostty_palette 2)",
+    "warning": "$(ghostty_palette 3)",
+    "promptBorder": "$(ghostty_palette 8)"
+  }
+}
+EOF
+  mv "$tmp" "$CLAUDE_THEME_FILE"
+fi
 
 # Persist to theme-active.conf too, so tmux picks the same theme back up after a server restart
 {
