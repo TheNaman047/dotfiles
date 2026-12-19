@@ -207,7 +207,7 @@
   },
   "awaySummaryEnabled": false,
   "tui": "fullscreen",
-  "theme": "custom:kanagawa-wave",
+  "theme": "custom:current",
   "editorMode": "vim",
   "preferredNotifChannel": "auto",
   "autoCompactEnabled": false,

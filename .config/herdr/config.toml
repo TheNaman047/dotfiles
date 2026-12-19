@@ -112,7 +112,7 @@ command = "claude agents --cwd \"$PWD\""
 [[keys.command]]
 key = "prefix+ctrl+t"
 type = "popup"
-command = "~/.config/tmux/scripts/theme-picker.sh"
+command = "~/.config/theme/theme-picker.sh"
 width = "60%"
 height = "70%"
 

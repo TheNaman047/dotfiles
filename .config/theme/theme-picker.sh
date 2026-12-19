@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fuzzy-pick a theme and apply it across ghostty, tmux, and nvim
+# Fuzzy-pick a theme and apply it everywhere set-theme.sh reaches (tmux prefix C-t, Rex ctrl+s ctrl+t)
 set -euo pipefail
 
 selected=$(

@@ -204,16 +204,31 @@ end
 
 -- Rex.app answers rex.ui.pick with nil, "unsupported", so the picker is an fzf popup
 -- (rex/scripts/project-picker.sh) that calls back into this action, like tmux's display-popup.
-local function open_picker(session)
+local function open_popup(session, script)
   rex.call("session.new_layer", {
     session_id = session,
     bounds = { 0.25, 0.25, 0.5, 0.45 },
     focus = true,
     layout = { block = { flavor = "com.superlogical.terminal.shell", options = {
-      command = { "sh", "-c", "exec ~/.config/rex/scripts/project-picker.sh" },
+      command = { "sh", "-c", "exec " .. script },
     } } },
   })
 end
+
+local function open_picker(session)
+  open_popup(session, "~/.config/rex/scripts/project-picker.sh")
+end
+
+-- Dotfiles theme switcher (tmux prefix C-t). Rex's own theme picker only changes Rex;
+-- this one runs set-theme.sh, which also re-themes Rex, nvim, Claude Code, tmux, Ghostty.
+rex.action{
+  name = "theme",
+  title = "Switch Dotfiles Theme…",
+  run = function(ctx)
+    open_popup(ctx.session_id, "~/.config/theme/theme-picker.sh")
+  end,
+}
+rex.bind("ctrl+s>ctrl+t", "theme")
 
 rex.action{
   name = "project",
