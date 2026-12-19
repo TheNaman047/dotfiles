@@ -47,16 +47,13 @@
   _ _ _ _ _ _ _ _ _
 )
 
-;; Dictation on physical Right Alt. On Linux it toggles voxtype; binding it here
-;; rather than in Hyprland is the only layer that can tell the physical key
-;; apart from the `ralt` that @l emits on hold. `cmd` fires on press only.
-;; On macOS it sends F18 for Spokenly, so holding @l (ralt) never triggers it.
-(platform (linux)
-  (defalias dictate (cmd bash -c "exec ~thenaman047/.config/kanata/dictate.sh"))
-)
-(platform (macos)
-  (defalias dictate f18)
-)
+;; Dictation: physical Right Alt sends F19, a key nothing else emits, so holding
+;; @l (ralt) never triggers it. macOS: Spokenly's hotkey is F19. Linux: Hyprland
+;; binds F19 to dictate.sh (voxtype). It is a real key rather than a kanata
+;; `cmd` so Deskflow can carry it to the Mac when the cursor is there: Hyprland
+;; skips binds while Deskflow captures input. F19, not F18: Linux xkb names F18
+;; XF86Launch9, which Deskflow drops; F19 stays F19 on both ends.
+(defalias dictate f19)
 
 (defalias
   escctrl (tap-hold-press 0 10000 esc lctrl)
