@@ -1,7 +1,7 @@
 #!/bin/zsh
 
 RESPONSE=$(git -C . diff --staged --no-color | jq -Rs '{
-  "model": "qwen-3.8-27b",
+  "model": "inkling-2-small",
   "stream": false,
   "temperature": 0.5,
   "max_completion_tokens": 400,
