@@ -213,8 +213,9 @@ esac
 # oMLX: CLI shim path end
 # zprof
 
-# opencode
-export PATH=/Users/thenaman047/.opencode/bin:$PATH
+# OpenCode v2 (curl -fsSL https://opencode.ai/v2/install | bash; `opencode upgrade` updates it).
+# $HOME so the same line works on macOS and Linux.
+case ":$PATH:" in *":$HOME/.opencode/bin:"*) ;; *) export PATH="$HOME/.opencode/bin:$PATH" ;; esac
 
 # pnpm
 export PNPM_HOME="/Users/thenaman047/Library/pnpm"
