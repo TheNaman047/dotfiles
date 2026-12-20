@@ -1,12 +1,13 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {},
   "model": "anthropic/claude-sonnet-4-6",
-  "small_model": "cerebras/zai-glm-4.7",
+  "agents": {
+    // V1 `small_model`: the model the built-in title agent uses
+    "title": { "model": "cerebras/zai-glm-4.7" }
+  },
   "mcp": {
-    "gh_grep": {
-      "type": "remote",
-      "url": "https://mcp.grep.app"
+    "servers": {
+      "gh_grep": { "type": "remote", "url": "https://mcp.grep.app" }
     }
   }
 }

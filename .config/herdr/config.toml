@@ -100,7 +100,7 @@ height = "80%"
 [[keys.command]]
 key = "prefix+o"
 type = "pane"
-command = "opencode --port $(shuf -i 10000-65000 -n 1)"
+command = "opencode"
 
 # tmux: bind-key i split-window -hl 30% claude agents
 [[keys.command]]
