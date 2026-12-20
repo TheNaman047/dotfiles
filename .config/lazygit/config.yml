@@ -1,6 +1,6 @@
 customCommands:
   - key: "C"
     context: "files"
-    description: "Generate commit message with Cerebras llama3.1-8b"
+    description: "Generate commit message with Cerebras Inkling 2 Small"
     command: "$HOME/.config/lazygit/ai_commit.sh"
     output: terminal
