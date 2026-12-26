@@ -138,8 +138,8 @@ end
 local PROJECTS = {
   { name = "vidopix", windows = function()
     return {
-      { "backend", "ai-emotion/code/ai-emotion-backend", NVIM },
-      { "infra", "ai-emotion/code/ai-emotion-infra", NVIM },
+      { "backend", "vidopix/code/ai-emotion-backend", NVIM },
+      { "infra", "vidopix/code/ai-emotion-infra", NVIM },
     }
   end },
   { name = "medlink", windows = function()
