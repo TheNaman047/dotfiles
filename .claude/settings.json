@@ -1,7 +1,6 @@
 {
   "cleanupPeriodDays": 365,
   "env": {
-    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
     "DISABLE_AUTOUPDATER": "1"
   },
   "attribution": {
@@ -55,6 +54,16 @@
       }
     ],
     "PreToolUse": [
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/no-fable-subagents.sh",
+            "timeout": 5
+          }
+        ]
+      },
       {
         "matcher": "AskUserQuestion|ExitPlanMode",
         "hooks": [
