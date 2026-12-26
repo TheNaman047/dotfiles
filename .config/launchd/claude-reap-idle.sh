@@ -5,11 +5,12 @@
 #   claude-reap-idle.sh [--dry-run]
 #
 # A session is reaped when it is a background session, not busy, and its job
-# state hasn't changed for CLAUDE_REAP_IDLE_HOURS (default 3). `claude stop`
+# state hasn't changed for CLAUDE_REAP_IDLE_HOURS (default 1: by then the 1h
+# prompt cache has expired, so a resume rebuilds it either way). `claude stop`
 # keeps the conversation: `claude attach <id>` brings it back.
 
 PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/bin:/bin"
-idle_secs=$(( ${CLAUDE_REAP_IDLE_HOURS:-3} * 3600 ))
+idle_secs=$(( ${CLAUDE_REAP_IDLE_HOURS:-1} * 3600 ))
 dry_run=0; [ "$1" = "--dry-run" ] && dry_run=1
 now=$(date +%s)
 
