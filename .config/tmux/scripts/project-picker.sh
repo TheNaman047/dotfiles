@@ -28,8 +28,8 @@ build() {
     local s=$1 name=${1#"${PP_PREFIX:-}"}
     case $name in
         vidopix)
-            win "$s" backend "$P/ai-emotion/code/ai-emotion-backend" "$NVIM"
-            win "$s" infra "$P/ai-emotion/code/ai-emotion-infra" "$NVIM"
+            win "$s" backend "$P/vidopix/code/ai-emotion-backend" "$NVIM"
+            win "$s" infra "$P/vidopix/code/ai-emotion-infra" "$NVIM"
             ;;
         medlink)
             # Every alfa-medlink-* repo except git worktrees (-wt-), window
