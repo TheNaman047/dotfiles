@@ -33,6 +33,15 @@ Snacks.setup({
   terminal = { enabled = false },
 })
 
+-- snacks skips non-file buffers when picking where to open, so from an acwrite text pane it falls back to the terminal
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("snacks_main_text_panes", { clear = true }),
+  pattern = { "octo", "oil" },
+  callback = function(args)
+    vim.b[args.buf].snacks_main = true
+  end,
+})
+
 -- stylua: ignore start
 local keymaps = {
   { "<leader>gg", function() Snacks.lazygit() end,               desc = "Lazygit" },
