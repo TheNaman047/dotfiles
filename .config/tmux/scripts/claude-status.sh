@@ -78,6 +78,10 @@ if [ "$state" = seen ]; then
   exit 0
 fi
 
+# No server, no pane to mark: skip the process scan below, which would otherwise
+# run on every tool call. "clear" still has state files to remove.
+[ "$state" = clear ] || tmux has-session 2>/dev/null || exit 0
+
 input="$(cat)"
 session="$(jq -r '.session_id // empty' <<<"$input" 2>/dev/null)"
 cwd="$(jq -r '.cwd // empty' <<<"$input" 2>/dev/null)"
