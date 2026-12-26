@@ -211,7 +211,7 @@
   "editorMode": "vim",
   "preferredNotifChannel": "auto",
   "autoCompactEnabled": true,
-  "autoCompactWindow": 250000,
+  "autoCompactWindow": 300000,
   "switchModelsOnFlag": true,
   "fileCheckpointingEnabled": true,
   "remoteControlAtStartup": true,
