@@ -44,8 +44,8 @@ build() {
         coverstar)
             local cs="$P/coverstar/code"
             win "$s" backend "$cs/spotlight-backend" "$CLAUDE_NVIM"
-            win "$s" db-dev "$cs/spotlight-backend" "nvim -c 'DBUIConnect spotlight1-pgcat-dev'"
-            win "$s" db-prod "$cs/spotlight-backend" "nvim -c 'DBUIConnect spotlight2-pgcat-prod'"
+            win "$s" ios "$cs/spotlight-ios" "$NVIM"
+            win "$s" android "$cs/spotlight-android" "$NVIM"
             win "$s" agents "$cs/coverstar-agents" "$NVIM"
             ;;
         alfa)

@@ -155,8 +155,8 @@ local PROJECTS = {
   { name = "coverstar", windows = function()
     return {
       { "backend", "coverstar/code/spotlight-backend", CLAUDE_NVIM },
-      { "db-dev", "coverstar/code/spotlight-backend", "nvim -c 'DBUIConnect spotlight1-pgcat-dev'\n" },
-      { "db-prod", "coverstar/code/spotlight-backend", "nvim -c 'DBUIConnect spotlight2-pgcat-prod'\n" },
+      { "ios", "coverstar/code/spotlight-ios", NVIM },
+      { "android", "coverstar/code/spotlight-android", NVIM },
       { "agents", "coverstar/code/coverstar-agents", NVIM },
     }
   end },
