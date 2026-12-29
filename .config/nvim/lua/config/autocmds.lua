@@ -57,18 +57,26 @@ vim.api.nvim_create_autocmd("TermOpen", {
       o.buffer = ev.buf
       vim.keymap.set("t", lhs, rhs, o)
     end
-    -- Buffer-local, so Esc-heavy TUIs can opt out: <esc><esc> makes every lone Esc wait
-    -- out timeoutlen (~1s) before the app sees it. Use <C-\><C-n> there instead.
-    -- Match the executable only: the name is term://<cwd>//<pid>:<cmd>, and paths may contain "claude"
+    -- Match the executable because the cwd can also contain the app name.
     local cmd = vim.api.nvim_buf_get_name(ev.buf):match("//%d+:(%S+)") or ""
     local exe = vim.fs.basename(cmd)
-    if exe ~= "claude" and exe ~= "lazygit" then
+    local agent = exe == "claude" or exe == "opencode"
+    -- A double-Esc mapping delays every single Esc by timeoutlen.
+    if not agent and exe ~= "lazygit" then
       map("<esc><esc>", "<c-\\><c-n>", { desc = "Enter Normal Mode" })
     end
-    if exe == "claude" then
+    if agent then
+      -- Closing only the split leaves a dead buffer when it was the last window.
+      vim.api.nvim_create_autocmd("TermClose", {
+        buffer = ev.buf,
+        once = true,
+        callback = vim.schedule_wrap(function()
+          pcall(vim.api.nvim_buf_delete, ev.buf, { force = true })
+        end),
+      })
       vim.api.nvim_create_autocmd("BufEnter", {
         buffer = ev.buf,
-        -- Scheduled + rechecked: a window hop that passes through would otherwise land insert mode elsewhere
+        -- A window hop can pass through the terminal on its way elsewhere.
         callback = function()
           vim.schedule(function()
             if vim.api.nvim_get_current_buf() == ev.buf then vim.cmd.startinsert() end
