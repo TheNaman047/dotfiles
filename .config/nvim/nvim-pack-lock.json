@@ -1,5 +1,9 @@
 {
   "plugins": {
+    "backend-tmux": {
+      "rev": "9e9e6aa9b3eb7a8d3896a993611622ac97abff52",
+      "src": "https://github.com/smart-splits-nvim/backend-tmux"
+    },
     "blink.cmp": {
       "rev": "8483171",
       "src": "https://github.com/saghen/blink.cmp",
@@ -16,6 +20,10 @@
     "conform.nvim": {
       "rev": "016802de402556da54c36bd7359b441266b01cdd",
       "src": "https://github.com/stevearc/conform.nvim"
+    },
+    "csvview.nvim": {
+      "rev": "f61cdcd2053f23df2620cc4f2c6b15bcd19725fa",
+      "src": "https://github.com/hat0uma/csvview.nvim"
     },
     "diffview.nvim": {
       "rev": "4516612fe98ff56ae0415a259ff6361a89419b0a",
@@ -110,17 +118,29 @@
       "rev": "4851ae503585dc5142ad66a98e8952a74e1f7b3a",
       "src": "https://github.com/NickvanDyke/opencode.nvim"
     },
+    "pack-ui.nvim": {
+      "rev": "ba1684984424856a3df8dd62078915f2620b99da",
+      "src": "https://github.com/jtprogru/pack-ui.nvim"
+    },
     "package-info.nvim": {
       "rev": "52e407af634cd5d3add0dc916c517865850113a4",
       "src": "https://github.com/vuki656/package-info.nvim"
+    },
+    "pdf-view.nvim": {
+      "rev": "947a5e56381a9bf87fc0ad687240b297e4d94e11",
+      "src": "https://github.com/rohit746/pdf-view.nvim"
     },
     "plenary.nvim": {
       "rev": "b9fd5226c2f76c951fc8ed5923d85e4de065e509",
       "src": "https://github.com/nvim-lua/plenary.nvim"
     },
-    "plugin-view.nvim": {
-      "rev": "369c80aff5e71b1147f69ecbefa4b46d97f733d2",
-      "src": "https://github.com/adriankarlen/plugin-view.nvim"
+    "smart-splits-backend-rex": {
+      "rev": "66b483d6b04adddc0dc6341adb81396c64e8f1d5",
+      "src": "https://github.com/rawnly/smart-splits-backend-rex"
+    },
+    "smart-splits.nvim": {
+      "rev": "f619cc883a24da346cfb4a2cbed0f734991db5df",
+      "src": "https://github.com/smart-splits-nvim/smart-splits.nvim"
     },
     "smartyank.nvim": {
       "rev": "c4e53e0d9316ca790a6f5d78aad73206a763873b",
@@ -162,10 +182,6 @@
     "vim-sleuth": {
       "rev": "be69bff86754b1aa5adcbb527d7fcd1635a84080",
       "src": "https://github.com/tpope/vim-sleuth"
-    },
-    "vim-tmux-navigator": {
-      "rev": "e41c431a0c7b7388ae7ba341f01a0d217eb3a432",
-      "src": "https://github.com/christoomey/vim-tmux-navigator"
     },
     "vimade": {
       "rev": "bc6e2d3031b81de39e7b48d20f62ea716a97446d",

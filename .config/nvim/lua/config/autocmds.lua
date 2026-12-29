@@ -76,11 +76,6 @@ vim.api.nvim_create_autocmd("TermOpen", {
         end,
       })
     end
-    local nav = require("config.mux_nav").nav
-    map("<C-h>", function() nav("left") end, { desc = "Go to Left Window/Pane" })
-    map("<C-j>", function() nav("down") end, { desc = "Go to Lower Window/Pane" })
-    map("<C-k>", function() nav("up") end, { desc = "Go to Upper Window/Pane" })
-    map("<C-l>", function() nav("right") end, { desc = "Go to Right Window/Pane" })
     map("<c-_>", "<cmd>close<cr>", { desc = "which_key_ignore" })
   end,
 })
