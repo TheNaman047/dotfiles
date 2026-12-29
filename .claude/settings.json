@@ -152,7 +152,6 @@
   },
   "enabledPlugins": {
     "last30days@last30days-skill": true,
-    "typesafe@typesafe-ai": true,
     "backend@coverstar-agents": true,
     "core@coverstar-agents": true,
     "cc-plugin-example-prompts@builtin": false,
@@ -171,12 +170,6 @@
       "source": {
         "source": "github",
         "repo": "mvanhorn/last30days-skill"
-      }
-    },
-    "typesafe-ai": {
-      "source": {
-        "source": "github",
-        "repo": "typesafe-ai/skills"
       }
     },
     "cloudflare": {
