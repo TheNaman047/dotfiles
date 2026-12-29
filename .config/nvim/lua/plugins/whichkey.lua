@@ -14,6 +14,7 @@ wk.add({
 	{ "g", group = "goto" },
 	{ "<leader>h", group = "hunk", icon = { icon = "󰌒 ", color = "green" } },
 	{ "<leader>a", group = "claude", icon = { icon = "󰚩 ", color = "purple" } },
+	{ "<leader>e", group = "opencode", mode = { "n", "x" }, icon = { icon = "󰚩 ", color = "cyan" } },
 	{ "gs", group = "surround" },
 	{ "z", group = "fold" },
 	{

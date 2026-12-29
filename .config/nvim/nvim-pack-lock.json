@@ -115,7 +115,7 @@
       "src": "https://github.com/navarasu/onedark.nvim"
     },
     "opencode.nvim": {
-      "rev": "4851ae503585dc5142ad66a98e8952a74e1f7b3a",
+      "rev": "538cabf2f94fec9e7113faa641d2109b376f41ef",
       "src": "https://github.com/NickvanDyke/opencode.nvim"
     },
     "pack-ui.nvim": {
