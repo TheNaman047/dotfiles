@@ -1,5 +1,3 @@
--- Rex config migrated from tmux, Herdr, Ghostty and kitty.
-
 -- cmd+k clears the terminal; the session picker is on ctrl+s>s (tmux style).
 rex.bind("cmd+k", "com.superlogical.terminal.clear")
 
@@ -12,14 +10,11 @@ for _, key in ipairs({
   rex.unbind(key)
 end
 
--- vim-tmux-navigator style pane focus, no prefix. When (n)vim is in front the key
--- goes to it instead; nvim/lua/config/mux_nav.lua runs `rex focus` at a split edge.
-local function is_vim(fg)
+local function handles_splits(fg)
   if type(fg) ~= "table" then return false end
-  for _, p in ipairs({ fg.name, fg.argv0, fg.path, fg.invoked_path }) do
+  for _, p in pairs({ fg.name, fg.argv0, fg.path, fg.invoked_path }) do
     local base = type(p) == "string" and p:match("([^/]+)$") or ""
-    -- Same family vim-tmux-navigator matches: vim, nvim, view, vimdiff, gvim, vimx...
-    if base:match("^g?view$") or base:match("^g?n?vim?x?$") or base:match("^g?n?vim?x?diff$") then
+    if base == "tmux" or base:match("^g?view$") or base:match("^g?n?vim?x?$") or base:match("^g?n?vim?x?diff$") then
       return true
     end
   end
@@ -36,16 +31,32 @@ local function focused_block(ctx)
   end
 end
 
-for key, direction in pairs({ ["ctrl+h"] = "left", ["ctrl+j"] = "down", ["ctrl+k"] = "up", ["ctrl+l"] = "right" }) do
-  rex.bind(key, function(ctx)
-    local block = focused_block(ctx)
-    local proc = block and rex.block.call("com.superlogical.terminal", "process", { block_id = block })
-    if proc and is_vim(proc.foreground) then
-      return false
+local function forward_key(ctx)
+  local block = focused_block(ctx)
+  local proc = block and rex.block.call("com.superlogical.terminal", "process", { block_id = block })
+  return proc and handles_splits(proc.foreground)
+end
+
+-- rex.client.queue is only available inside actions.
+rex.action{
+  name = "smart_splits_resize",
+  title = "Resize Pane",
+  run = function(ctx, args)
+    if forward_key(ctx) then
+      rex.client.queue("pane.send_key", { key = args.key })
+    else
+      rex.client.queue("pane.resize", { direction = args.direction, amount = 3 })
     end
+  end,
+}
+
+for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+  rex.bind("ctrl+" .. key, function(ctx)
+    if forward_key(ctx) then return false end
     rex.session.focus_direction{ session_id = ctx.session_id, direction = direction }
     return true
   end)
+  rex.bind("alt+" .. key, "smart_splits_resize", { key = "alt+" .. key, direction = direction })
 end
 
 -- tmux (prefix ctrl+s)
@@ -84,7 +95,6 @@ rex.bind("repeat/shift+j", "pane.resize", { amount = 5, direction = "down" })
 rex.bind("repeat/shift+k", "pane.resize", { amount = 5, direction = "up" })
 rex.bind("repeat/b", "session.new")
 
--- Herdr (prefix ctrl+s)
 rex.bind("ctrl+s>r", "client.config.reload")
 rex.bind("ctrl+s>,", "client.settings")
 rex.bind("ctrl+s>v", "pane.split", { direction = "right" })
@@ -109,7 +119,6 @@ rex.bind("ctrl+s>shift+4", "session.rename") -- tmux's default prefix $
 rex.bind("ctrl+s>shift+d", "session.close")
 rex.bind("ctrl+s>ctrl+g", "session.switch")
 
--- Herdr resize mode: ctrl+s shift+r enters, enter/escape leaves
 rex.mode("resize", { exclusive = true })
 rex.bind("resize/enter", "client.mode.exit")
 rex.bind("resize/escape", "client.mode.exit")

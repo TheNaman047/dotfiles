@@ -1,6 +1,0 @@
-*.log
-*.sock
-.plugins.lock
-session.json
-sessions/
-plugins/
